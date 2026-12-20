@@ -154,6 +154,13 @@ revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
 command = "python3 tomllib check on board.toml"
 result = "Removed leftover bring-up debug boot-arg log-display=1 from macos-27.3-26C5035r kernel_args (keeping standard log=1); TOML syntax validated."
 
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
+command = "python3 check on board.toml and dyld_shared_cache_arm64e.01 otool -tV verification"
+result = "Added LaunchServices signed-text fixups (dyld_shared_cache_arm64e.01 +0x5aacc7c and +0x58b4f90) in macOS 27.3 board.toml so firmlinked /Applications appex lookups and SafariServices ExtensionHelper ownership checks succeed; TOML syntax and arm64e instruction bytes validated. Not run on hardware."
+
 [[area]]
 id = "firmware"
 status = "implemented"
@@ -1107,6 +1114,13 @@ revision = "094920db1ce8348b079add904d037b815867c1b3"
 command = "git update-index --cacheinfo 160000,094920db1ce8348b079add904d037b815867c1b3,drivers/QcomDwc3"
 result = "Bumped drivers/QcomDwc3 to 094920db1ce8348b079add904d037b815867c1b3 (UniXNU/QcomDwc3#3): PS5169/QMP COM DP Alt-Mode coordination hooks and XDCI HS keepalive."
 
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); USB boot arguments and wiring unchanged."
+
 [[area]]
 id = "network"
 status = "implemented"
@@ -1679,6 +1693,13 @@ reference = "board.toml"
 revision = "532d4a8c1ac122cde7fe7522ac2d65428a5789eb"
 command = "python3 tomllib check on board.toml"
 result = "Removed log-display=1 from macos-27.3-26C5035r kernel_args; packaging layout and CI defaults unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); packaging layout and CI defaults unchanged."
 
 [[area]]
 id = "diagnostics"
