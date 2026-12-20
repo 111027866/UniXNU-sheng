@@ -223,6 +223,7 @@ jobs:
           ./unixnu defconfig "$DEFCONFIG" -D ../device --os macos-27
           ./unixnu fetch --os macos-27
           if [ '${{ inputs.root_storage }}' = true ]; then
+            rm -f "out/sheng/macos-27.3-26C5035r/${{ steps.refs.outputs.cfg_dir }}/runtime/data.dbr"
             python3 ../device/scripts/prepare-macos-install.py
           else
             python3 ../device/scripts/prepare-macos-install.py --reuse-policies
