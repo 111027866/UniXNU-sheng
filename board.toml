@@ -328,8 +328,14 @@ ramdisk_max_bytes = 199229440
 #    and ViewBridge Safari App Extension crashes such as AdGuard Mini PopupExtension).
 # 6. LaunchServices -[FSNode(BookmarkData) initByResolvingBookmarkData:options:relativeToNode:bookmarkDataIsStale:error:]
 #    (26C5035r dyld_shared_cache_arm64e.01 +0x58b4f90): pass flags=0x20 (FSNodeInitFlagCanonicalize) instead of 0x0 so
-#    resolved Data-volume bundle URLs canonicalize to /Applications/... (fixes PKPlugIn.containingUrl and SafariServices
-#    ExtensionHelper SFErrorDomain Code=1 ownership checks).
+#    resolved relative/full bookmark URLs (e.g. .appex plugins) canonicalize to /Applications/...
+# 7. LaunchServices _LSBundleCreateNode (26C5035r dyld_shared_cache_arm64e.01 +0x5953320): pass flags=0x21
+#    (FSNodeInitFlagMustExist | FSNodeInitFlagCanonicalize) instead of 0x1 to -[FSNode initWithPath:flags:error:] so
+#    _LSAliasGetPath bundle lookups canonicalize /System/Volumes/Data/Applications/... to /Applications/... (fixes
+#    LSApplicationRecord.URL, LSApplicationExtensionRecord.containingBundleRecord.URL, pkd PKPlugIn.containingUrl, and
+#    SafariServices ExtensionHelper SFErrorDomain Code=1 noExtensionFound ownership checks).
+# 8. LaunchServices _LSPluginCopyNode (26C5035r dyld_shared_cache_arm64e.01 +0x5a3b2bc): pass flags=0x21 instead of 0x1
+#    to -[FSNode initWithPath:flags:error:] so direct _LSAliasGetPath plugin lookups also canonicalize to /Applications/...
 "text_fixups" = [
   "dyld_shared_cache_arm64e.03,5de1134,08060037,1f2003d5",
   "dyld_shared_cache_arm64e.03,5dfde50,c332082a,e303162a",
@@ -337,6 +343,8 @@ ramdisk_max_bytes = 199229440
   "dyld_shared_cache_arm64e.11,7389ac4,cbce2794,7bd32294",
   "dyld_shared_cache_arm64e.01,5aacc7c,01518594,a97d8594",
   "dyld_shared_cache_arm64e.01,58b4f90,03008052,03048052",
+  "dyld_shared_cache_arm64e.01,5953320,23008052,23048052",
+  "dyld_shared_cache_arm64e.01,5a3b2bc,23008052,23048052",
 ]
 
 ["os_overrides"."macos-27.3-26C5035r"."payload"."install"]

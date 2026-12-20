@@ -168,6 +168,13 @@ revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml and dyld_shared_cache_arm64e.01 otool -tV verification"
 result = "Added LaunchServices signed-text fixups (dyld_shared_cache_arm64e.01 +0x5aacc7c and +0x58b4f90) in macOS 27.3 board.toml so firmlinked /Applications appex lookups and SafariServices ExtensionHelper ownership checks succeed; TOML syntax and arm64e instruction bytes validated. Not run on hardware."
 
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "lldb LaunchServices _LSBundleCreateNode +140 live probe, sandbox-exec FSNode canonicalization check, and dyld_shared_cache_arm64e.01 byte verification"
+result = "Added LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) text_fixups (mov w3, #0x1 -> #0x21) in macOS 27.3 board.toml so _LSAliasGetPath app/plugin node lookups canonicalize /System/Volumes/Data/Applications/... to /Applications/...; verified via lldb that LSApplicationRecord.URL, LSApplicationExtensionRecord.containingBundleRecord.URL, and LSPlugInKitProxy.containingBundle.bundleURL canonicalize without breaking system/cryptex or sandboxed paths. Rebuilt image not yet booted on hardware."
+
 [[area]]
 id = "firmware"
 status = "implemented"
@@ -1338,6 +1345,13 @@ revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml"
 result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); USB boot arguments and wiring unchanged."
 
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) entries; USB boot arguments and wiring unchanged."
+
 [[area]]
 id = "network"
 status = "implemented"
@@ -2001,6 +2015,13 @@ reference = "board.toml"
 revision = "79050c5f68a13b9298a4f7f9e1bc7bc17ad03f3d"
 command = "python3 check on board.toml"
 result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices entries (+0x5aacc7c, +0x58b4f90); packaging layout and CI defaults unchanged."
+
+[[area.evidence]]
+kind = "host"
+reference = "board.toml"
+revision = "3e752a961685cc6d292f31ac0a3b2376df4a4363"
+command = "python3 check on board.toml"
+result = "Updated macOS 27.3 board.toml text_fixups with LaunchServices _LSBundleCreateNode (+0x5953320) and _LSPluginCopyNode (+0x5a3b2bc) entries; packaging layout and CI defaults unchanged."
 
 [[area]]
 id = "diagnostics"
