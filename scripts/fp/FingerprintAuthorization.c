@@ -19,7 +19,7 @@
 typedef struct { const AuthorizationCallbacks *cb; } Plugin;
 typedef struct { Plugin *plugin; AuthorizationEngineRef engine; } Mechanism;
 static int locked(void) {
- io_registry_entry_t root=IORegistryEntryFromPath(kIOMainPortDefault,"IOService:/");
+ io_registry_entry_t root=IORegistryGetRootEntry(kIOMainPortDefault);
  if(!root)return 0;
  CFTypeRef value=IORegistryEntryCreateCFProperty(root,CFSTR("IOConsoleLocked"),kCFAllocatorDefault,0);
  IOObjectRelease(root);int result=value && CFGetTypeID(value)==CFBooleanGetTypeID() && CFBooleanGetValue(value);

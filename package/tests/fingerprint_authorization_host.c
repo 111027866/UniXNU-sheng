@@ -23,6 +23,13 @@ int main(void){
  db.st_uid=501;assert(!sheng_fp_db_enrolled(&db));db.st_uid=0;
  db.st_nlink=2;assert(!sheng_fp_db_enrolled(&db));
  assert(geteuid()!=0); // Never run this host check as root.
+ {
+  io_registry_entry_t root=IORegistryGetRootEntry(kIOMainPortDefault);
+  assert(root!=0);
+  IOObjectRelease(root);
+  int is_locked=locked();
+  assert(is_locked==0 || is_locked==1);
+ }
  AuthorizationCallbacks cb={0};cb.SetResult=set_result;cb.DidDeactivate=did_deactivate;
  AuthorizationPluginRef plugin=NULL;const AuthorizationPluginInterface *api=NULL;
  int token=0;AuthorizationEngineRef engine=(AuthorizationEngineRef)&token;
