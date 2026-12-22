@@ -93,8 +93,9 @@ namespace {
 // The keyboard thread only writes atomics. This service and its event source live for the platform lifetime.
 volatile int gKeyboardAttached = -1;
 IOInterruptEventSource *volatile gKeyboardInbox;
+volatile uint32_t gManualRefreshPending = 0;
 constexpr uint32_t kRequestMs = 2000, kRefreshMs = 60000, kRefreshChgMs = 10000, kRefreshChgLowSocMs = 8000,
-                   kRefreshChgOffMs = 20000, kSlowEvery = 10, kRing = 16, kMessage = 560;
+                   kRefreshChgOffMs = 20000, kManualRefreshMinMs = 500, kSlowEvery = 10, kRing = 16, kMessage = 560;
 constexpr uint64_t kSpmiCore = 0xc400000, kSpmiObs = 0xc440000, kSpmiChn = 0xc500000, kSpmiCnfg = 0xc42d000;
 void adc5DelayUs(void *, uint32_t us) { IODelay(us); }
 uint64_t chargeNowMs() {uint64_t ns; absolutetime_to_nanoseconds(mach_absolute_time(), &ns); return ns / 1000000;}
@@ -123,6 +124,7 @@ class ShengBattery : public IOPMPowerSource {
     bool wasUp = false, published = false;
     int lastExternal = -1;  // the external power last published, -1 before a first reading
     uint32_t refreshes = 0;
+    uint64_t lastManualRefreshMs = 0;
     ShengBattmgr bm;
     ShengAcDebounce acDebounce;
     IOTimerEventSource *acDebounceTimer = nullptr;
@@ -800,6 +802,7 @@ class ShengBattery : public IOPMPowerSource {
                 if (self->chargeThermalTimer) self->chargeThermalTimer->cancelTimeout();
                 self->chargeThermalArmed = false;
                 self->lastCtMs = 0;
+                self->lastManualRefreshMs = 0;
                 sheng_ct_init(&self->chargeThermal);
                 self->acDebounce.drop_pending = 0; self->acDebounce.confirms = 0;
                 self->lastSmartChgMode = self->lastSmartChgPct = 0;
@@ -839,6 +842,7 @@ class ShengBattery : public IOPMPowerSource {
                 if (self->chargeThermalTimer) self->chargeThermalTimer->cancelTimeout();
                 self->chargeThermalArmed = false;
                 self->lastCtMs = 0;
+                self->lastManualRefreshMs = 0;
                 sheng_ct_init(&self->chargeThermal);
                 self->acDebounce.drop_pending = 0; self->acDebounce.confirms = 0;
                 self->lastSmartChgMode = self->lastSmartChgPct = 0;
@@ -872,6 +876,14 @@ class ShengBattery : public IOPMPowerSource {
         if (self->wasUp) {
             if (attached >= 0) sheng_battmgr_keyboard(&self->bm, attached);
             self->syncChargeLimit();
+            if (__atomic_exchange_n(&gManualRefreshPending, 0u, __ATOMIC_ACQ_REL)) {
+                const uint64_t nowMs = chargeNowMs();
+                if (!self->bm.in_flight && self->bm.cursor >= BmFields &&
+                    (self->lastManualRefreshMs == 0 || nowMs - self->lastManualRefreshMs >= kManualRefreshMinMs)) {
+                    self->lastManualRefreshMs = nowMs;
+                    sheng_battmgr_refresh(&self->bm, 0);
+                }
+            }
             self->pump();
         }
         for (;;) {
@@ -1025,4 +1037,13 @@ extern "C" void sheng_battery_keyboard_attached(int attached) {
 extern "C" void sheng_battery_charge_limit_refresh(void) {
     IOInterruptEventSource *event = __atomic_load_n(&gKeyboardInbox, __ATOMIC_ACQUIRE);
     if (event) event->interruptOccurred(nullptr, nullptr, 0);
+}
+
+// Nonblocking poke from kern.unixnu_battery_refresh to start one rate-limited fast ADSP refresh cycle.
+extern "C" int sheng_battery_request_refresh(void) {
+    IOInterruptEventSource *event = __atomic_load_n(&gKeyboardInbox, __ATOMIC_ACQUIRE);
+    if (!event) return -1;
+    __atomic_store_n(&gManualRefreshPending, 1u, __ATOMIC_RELEASE);
+    event->interruptOccurred(nullptr, nullptr, 0);
+    return 0;
 }

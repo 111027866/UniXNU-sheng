@@ -892,6 +892,21 @@ static const char d_charge_limit[] BDE_DC = "Opt-in battery charge limit percent
 SYSCTL_PROC(_kern, OID_AUTO, unixnu_charge_limit, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_LOCKED, NULL, 0, unixnu_charge_limit, "I",
             d_charge_limit);
 
+extern int sheng_battery_request_refresh(void) __attribute__((weak_import));
+static int unixnu_battery_refresh SYSCTL_HANDLER_ARGS {
+#pragma unused(oidp, arg1, arg2)
+  if (!&sheng_battery_request_refresh) return ENOTSUP;
+  int value = &native_battery_stats ? (int)native_battery_stats[6] : 0;
+  const int error = sysctl_handle_int(oidp, &value, 0, req);
+  if (error || !req->newptr) return error;
+  if (value != 1) return EINVAL;
+  return sheng_battery_request_refresh() == 0 ? 0 : ENODEV;
+}
+static const char d_battery_refresh[] BDE_DC =
+    "Write 1 to trigger one rate-limited ADSP battery refresh; reads current cycle count";
+SYSCTL_PROC(_kern, OID_AUTO, unixnu_battery_refresh, CTLTYPE_INT | CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_LOCKED,
+            NULL, 0, unixnu_battery_refresh, "I", d_battery_refresh);
+
 static int unixnu_kb_backlight SYSCTL_HANDLER_ARGS {
 #pragma unused(oidp, arg1, arg2)
   if (!&sheng_kb_backlight_level) return ENOTSUP;

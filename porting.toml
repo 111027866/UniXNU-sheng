@@ -766,6 +766,13 @@ revision = "abfc6515f41bd86db9f3dd34ba9b4d2a3d6b6fef"
 command = "python3 scripts/check-qsh-als-host.py && python3 scripts/check-log-formats.py"
 result = "Wired macOS-only ShengAlsHidService IOHIDEventService bring-up in HidInputProbe.cpp (gated on native_hid_class_sizes[2]==200 and als!=0) with 326-slot 26C5035r vtable/PAC descriptor (hid-event-service-26C5035r.json); digitizer, button, and fingerprint input paths unchanged."
 
+[[area.evidence]]
+kind = "host"
+reference = "scripts/fp/FingerprintAuthorization.c"
+revision = "5a5603d773d5440e05be796b95d72f0a03256408"
+command = "python3 scripts/check-fingerprint-host.py && python3 scripts/check-fingerprint-app-host.py"
+result = "Updated FingerprintAuthorization.c locked() to query IOConsoleLocked via IORegistryGetRootEntry(kIOMainPortDefault) instead of IORegistryEntryFromPath(\"IOService:/\") and added root-entry lock-state regression coverage in fingerprint_authorization_host.c; all fingerprint host suites PASS."
+
 [[area]]
 id = "keyboard"
 status = "device-verified"
@@ -1448,6 +1455,13 @@ revision = "1b09355ba2d2ddff138573d483cca2ad27b5903f"
 command = "python3 tomllib check on board.toml && python3 -m py_compile scripts/build-gop-legacy-display-27.py"
 result = "Expanded owned_memory_outside_reserved to 0xd0000000:0x70000 and added ShengAlsHidService build rules in build-gop-legacy-display-27.py; USB stacks unchanged."
 
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengBattery.cpp"
+revision = "5a5603d773d5440e05be796b95d72f0a03256408"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-charge-thermal-host.py && python3 scripts/check-charger-auth-host.py"
+result = "Added rate-limited on-demand ADSP refresh hook sheng_battery_request_refresh() in ShengBattery.cpp (500 ms floor, nonblocking inbox poke); UCSI/DWC3/MiPPS USB paths unchanged and all battery/charger host suites PASS."
+
 [[area]]
 id = "network"
 status = "implemented"
@@ -1838,6 +1852,13 @@ reference = "package/ShengChargeThermal.h"
 revision = "401699a241c86d0bc0443a1d3c841bd666fca9b6"
 command = "python3 scripts/check-charge-thermal-host.py && python3 scripts/check-battery-host.py && python3 scripts/check-charger-auth-host.py && python3 scripts/check-thermal-policy-host.py && python3 scripts/check-thermal-level-host.py && python3 scripts/check-power-policy-host.py && python3 scripts/check-log-formats.py"
 result = "Implemented PMK8550 ADC5_GEN3 board thermistor reader (ShengAdc5Gen3.h: quiet/cpu/wifi/charger0/usb 100k NTCs with adcmap7_100k), official Xiaomi sheng VIRTUAL-SENSOR, 12-step [MONITOR-BAT], incremental PID [SIC-BAT] across NORMAL/CHG-ONLY/TGAME profiles, pack JEITA & USB-C NTC safety backstops, ADSP OP_BATTERY_SET (0x31) prop 10/12 writes, 2 s AC-only sleep-aware thermal loop, dynamic charging refresh cadence, and skin/battery thermal bypass v2; all host ASan/UBSan suites PASS (227 charge-thermal + 16762 battery + 8441/44 power-policy + 160 literal IOLog checks)."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/ShengBattery.cpp"
+revision = "5a5603d773d5440e05be796b95d72f0a03256408"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-power-policy-host.py && python3 scripts/check-charge-thermal-host.py && python3 scripts/check-charger-auth-host.py && python3 scripts/check-log-formats.py"
+result = "Added nonblocking rate-limited on-demand ADSP refresh hook sheng_battery_request_refresh() (500 ms minimum interval, skipped while a cycle is already active) in ShengBattery.cpp so live battery telemetry can refresh without shortening the default 60 s idle timer; all host suites PASS (16762 battery + 27 contract checks, 8441/44 power-policy, 227 charge-thermal, charger-auth, 160 literal IOLog checks). Not yet run on hardware."
 
 [[area]]
 id = "packaging"
@@ -2515,6 +2536,13 @@ reference = "package/BootDiagExport.c"
 revision = "b8f7588ab42aa3091fb82bbe8672723c96f06ebc"
 command = "python3 scripts/check-qrtr-host.py && python3 scripts/check-qsh-als-host.py && python3 scripts/check-sensors-fastrpc-host.py && python3 scripts/check-log-formats.py"
 result = "Extended read-only kern.unixnu_als_diag with als-ev, als-pkt, fastrpc-miss, and qrtr res (RESUME_TX count) using a heap-allocated 2304 B buffer; verified live on sheng 8GB (CI 51027095063) and all host suites PASS."
+
+[[area.evidence]]
+kind = "host"
+reference = "package/BootDiagExport.c"
+revision = "5a5603d773d5440e05be796b95d72f0a03256408"
+command = "python3 scripts/check-battery-host.py && python3 scripts/check-power-policy-host.py && python3 scripts/check-fingerprint-app-host.py && python3 scripts/check-log-formats.py"
+result = "Exported kern.unixnu_battery_refresh (CTLFLAG_RW | CTLFLAG_ANYBODY | CTLFLAG_LOCKED) in BootDiagExport.c via weak_import sheng_battery_request_refresh() (write 1 to trigger a rate-limited ADSP battery refresh; reads current cycle count) and extended check-battery-host.py and fingerprint_authorization_host.c; all host suites PASS. Not yet run on hardware."
 
 [[area]]
 id = "arm64e-os"
