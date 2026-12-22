@@ -15,6 +15,7 @@
 #include <kern/thread.h>
 #include <kern/clock.h>
 #include "BootTime.h"
+#include "ShengPowerPolicy.h"
 #include <mach/mach_time.h>
 #include <IOKit/IOLocks.h>
 #include <pexpert/pexpert.h>
@@ -894,9 +895,11 @@ static void touchThread(void *, wait_result_t) {
                 root->requestUserActive(root, "sheng touch");
             }
         };
-        constexpr bool highResponse = true;
+        const auto wantHighResponse = [&]() {
+            return sheng_power_read_mode() != SHENG_PM_LOW_POWER;
+        };
 #else
-        constexpr bool highResponse = false;
+        const auto wantHighResponse = [&]() { return false; };
 #endif
         if (!armTouchIrq(*s)) {fail(11, -6); break;}
         int appliedCharger = -1;
@@ -915,11 +918,14 @@ static void touchThread(void *, wait_result_t) {
             const int online = __atomic_load_n(&gTouchCharger, __ATOMIC_ACQUIRE);
             if (!resting && online >= 0 && online != appliedCharger &&
                 !nvt_set_charger_mode(&s->chip, online)) appliedCharger = online;
-            const int active = highResponse && !resting;
+            const int active = (wantHighResponse() && !resting) ? 1 : 0;
             if (active == appliedResponse) return 0;
             int rc = nvt_set_custom_cmd(&s->chip, 0x01, active ? 1 : 2);
             if (!rc) rc = nvt_set_custom_cmd(&s->chip, 0x0f, active ? 1 : 0);
-            if (!rc) appliedResponse = active;
+            if (!rc) {
+                appliedResponse = active;
+                if (active) touch_doze_contact(&doze, mach_absolute_time());
+            }
             return rc;
         };
         const auto restoreScan = [&](bool reload) {
@@ -985,8 +991,11 @@ static void touchThread(void *, wait_result_t) {
                 lastCounter = 0xffffffffu;
                 touch_doze_contact(&doze, mach_absolute_time());
             }
+            const bool highResp = wantHighResponse();
+            const int wantResp = (highResp && !touchResting()) ? 1 : 0;
             if ((work & (TouchPowerChanged | TouchDisplayWake | TouchLidChanged)) ||
-                lidAction == TouchLidLift || lidAction == TouchLidRebuild) syncModes();
+                lidAction == TouchLidLift || lidAction == TouchLidRebuild ||
+                wantResp != appliedResponse) syncModes();
             if (!(work & TouchFrameReady)) continue;
             native_touch_cost[0] = native_touch_cost[0] + 1;
             do {
@@ -1141,7 +1150,7 @@ static void touchThread(void *, wait_result_t) {
                 restoreScan(busErrors >= 5);
                 continue;
             }
-            if (!highResponse || lidFeed.lifted) {
+            if (!highResp || lidFeed.lifted) {
                 const uint64_t now = mach_absolute_time();
                 const auto action = touch_doze_wake(&doze, now, dozeAfter, gScriptedDown);
                 if (action == TouchDozeWake) {

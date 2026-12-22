@@ -106,7 +106,7 @@ static inline int sheng_cpufreq_bright_quiet_step(
     uint32_t sum_busy_pm)
 {
     if (!quiet_ns || !burst_count) return 0;
-    if (!bright_save || panel_off || power_mode != SHENG_CPUFREQ_PM_AUTO ||
+    if (!bright_save || panel_off || power_mode == SHENG_CPUFREQ_PM_HIGH_POWER ||
         boost || framing || has_gpu_render || gpu_busy_pm >= 50u ||
         max_busy_pm >= 500u || sum_busy_pm >= 550u) {
         *quiet_ns = 0ull;

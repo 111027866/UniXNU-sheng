@@ -2797,6 +2797,15 @@ static int brightSavePolicyTest() {
     qNs = 200000000ull; bursts = 0;
     CHECK(sheng_cpufreq_bright_quiet_step(&qNs, &bursts, 16000000ull, 1u, 0u, SHENG_CPUFREQ_PM_AUTO, 0, 0, 1, 0u, 10u, 20u) == 0);
 
+    // Low Power Mode also allows bright_quiet so E-cores can drop to lut_min (307 MHz); High Power suppresses it.
+    qNs = 0; bursts = 0;
+    for (unsigned i = 0; i < 12; ++i) {
+        CHECK(sheng_cpufreq_bright_quiet_step(&qNs, &bursts, 16000000ull, 1u, 0u, SHENG_CPUFREQ_PM_LOW_POWER, 0, 0, 0, 0u, 40u, 120u) == 0);
+    }
+    CHECK(sheng_cpufreq_bright_quiet_step(&qNs, &bursts, 16000000ull, 1u, 0u, SHENG_CPUFREQ_PM_LOW_POWER, 0, 0, 0, 0u, 40u, 120u) == 1);
+    CHECK(sheng_cpufreq_bright_quiet_step(&qNs, &bursts, 16000000ull, 1u, 0u, SHENG_CPUFREQ_PM_HIGH_POWER, 0, 0, 0, 0u, 40u, 120u) == 0);
+    CHECK(qNs == 0ull);
+
     // 2. P-domain 50% quiet_floor suppressed on light bright desktop (busy < 150 pm), kept during load/framing/boost.
     CHECK(sheng_cpufreq_use_p_quiet_floor(1u, 1u, 0, 0, 0, 45ull, 32000000ull) == 0);
     CHECK(sheng_cpufreq_use_p_quiet_floor(1u, 0u, 0, 0, 0, 45ull, 32000000ull) == 1);
